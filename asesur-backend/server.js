@@ -84,12 +84,15 @@ if (isProduction && cluster.isPrimary) {
     }));
   }
 
-  const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, 
-    max: 100, 
-    message: 'Demasiadas peticiones, intenta en 15 min.'
-  });
-  app.use('/api/', limiter);
+  // Rate Limiting (solo en producción)
+  if (process.env.NODE_ENV === 'production') {
+    const limiter = rateLimit({
+      windowMs: 15 * 60 * 1000, 
+      max: 100, 
+      message: 'Demasiadas peticiones, intenta en 15 min.'
+    });
+    app.use('/api/', limiter);
+  }
 
   app.use(express.json());
 

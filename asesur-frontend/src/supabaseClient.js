@@ -1,8 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 
-// REEMPLAZA ESTO CON TUS DATOS DE SUPABASE (Settings > API)
-const supabaseUrl = 'https://djfwsscyhwjqtafvqpzs.supabase.co'
-const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqZndzc2N5aHdqcXRhZnZxcHpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwOTI2MzcsImV4cCI6MjA4MTY2ODYzN30.IAkKbpyhGiSr1xLWdRkIyNqH06EyxTFgINMMNRskHGY'
+// Las credenciales se leen desde variables de entorno (.env.local)
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error('⚠️ Faltan las variables de entorno VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env.local')
+}
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {

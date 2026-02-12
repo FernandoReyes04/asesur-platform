@@ -37,7 +37,10 @@ const verifyToken = async (req, res, next) => {
     }
     
     // 3. Si falla Supabase, intentar con JWT custom (fallback)
-    const secret = process.env.JWT_SECRET || 'tu_secreto_super_seguro_dev';
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      return res.status(500).json({ error: 'JWT_SECRET no configurado' });
+    }
     const verified = jwt.verify(token, secret);
     req.user = verified;
     next();
