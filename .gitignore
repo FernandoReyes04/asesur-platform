@@ -11,7 +11,6 @@ TESTING.md
 
 # Variables de entorno (sensibles)
 .env
-.env.local
 .env.development
 .env.production
 
