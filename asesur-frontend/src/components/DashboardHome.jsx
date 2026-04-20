@@ -25,8 +25,8 @@ export default function DashboardHome({ userName }) {
       udi: { today: 0, yesterday: 0 } 
   })
 
-  // ✅ 1. URL DINÁMICA: Detecta si es Local o Nube
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+  // URL dinámica: usa variable de entorno, si no cae en dataService URL
+  const API_URL = import.meta.env.VITE_API_URL || 'https://asesur-platform.onrender.com/api';
 
   const INSURER_COLORS = {
     'Banorte': '#EB0029', 'Qualitas': '#6A1B9A', 'Axa': '#00008F', 'HDI': '#009640',                
@@ -49,20 +49,15 @@ export default function DashboardHome({ userName }) {
             .then(data => setConfigEmail(data.notification_email || 'No configurado'))
             .catch(err => console.error("Error cargando config:", err))
 
-        // 1. FINANZAS
+        // 1. FINANZAS — proxy backend → Banxico SIE (oficial)
         const fetchFinancials = async () => {
             try {
-                const resUsd = await fetch('https://open.er-api.com/v6/latest/USD');
-                const dataUsd = await resUsd.json();
-                const usdToday = dataUsd.rates.MXN;
-                const udiBase = 8.6672; 
-                return {
-                    usd: { today: usdToday.toFixed(2), yesterday: (usdToday - 0.08).toFixed(2) },
-                    udi: { today: udiBase.toFixed(4), yesterday: (udiBase - 0.0004).toFixed(4) }
-                }
-            } catch {
-                console.error("Error obteniendo divisas");
-                return { usd: {today:0, yesterday:0}, udi: {today:0, yesterday:0} }
+                const res = await fetch(`${API_URL}/exchange`);
+                if (!res.ok) throw new Error(`exchange error ${res.status}`);
+                return await res.json();
+            } catch (err) {
+                console.error("Error obteniendo divisas desde Banxico:", err.message);
+                return { usd: { today: 0, yesterday: 0 }, udi: { today: 0, yesterday: 0 } };
             }
         };
         const ratesData = await fetchFinancials();

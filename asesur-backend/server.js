@@ -16,6 +16,7 @@ const notificationRoutes = require('./src/routes/notificationRoutes');
 const recordsRoutes = require('./src/routes/recordsRoutes'); // <--- Si faltaba
 const metricsRoutes = require('./src/routes/metricsRoutes'); // <--- Si faltaba
 const configRoutes = require('./src/routes/configRoutes');   // <--- Si faltaba
+const exchangeRoutes = require('./src/routes/exchangeRoutes');
 
 // --- IMPORTACIÓN DE SERVICIOS ---
 const notificationService = require('./src/services/notificationService');
@@ -105,6 +106,7 @@ if (isProduction && cluster.isPrimary) {
   app.use('/api/records', recordsRoutes);   // Para el buscador global
   app.use('/api/metrics', metricsRoutes);   // Para las gráficas de dinero
   app.use('/api/config', configRoutes);     // Para la configuración del sistema
+  app.use('/api/exchange', exchangeRoutes); // Tipo de cambio (proxy Banxico)
 
   // Health Check
   app.get('/', (req, res) => {

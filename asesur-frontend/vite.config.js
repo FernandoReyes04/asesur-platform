@@ -15,7 +15,7 @@ export default defineConfig({
     // a la URL completa de Render.
     proxy: {
       '/api': {
-        target: 'http://localhost:3000', 
+        target: 'http://localhost:4000',
         changeOrigin: true,
         secure: false,
       }
