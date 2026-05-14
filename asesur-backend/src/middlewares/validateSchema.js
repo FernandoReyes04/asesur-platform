@@ -1,7 +1,7 @@
 const validateSchema = (schema) => {
   return (req, res, next) => {
     // Validamos el body contra el esquema
-    const { error } = schema.validate(req.body, { abortEarly: false });
+    const { error } = schema.validate(req.body, { abortEarly: false, allowUnknown: true });
 
     if (error) {
       // Si hay errores, sacamos los mensajes limpios

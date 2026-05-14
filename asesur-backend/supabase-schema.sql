@@ -58,11 +58,15 @@ create table if not exists public.polizas (
   prima_neta numeric(12,2),
   prima_total numeric(12,2),
   numero_recibo text,
-  estado text check (estado in ('pendiente','pagado','cancelada','vencido')) default 'pendiente',
+  estado text check (estado in ('pendiente','activa','pagado','expediente','cancelada','vencido')) default 'pendiente',
+  recibos_vigencias jsonb default '[]'::jsonb,
   created_at timestamptz default now()
 );
 
 comment on table public.polizas is 'Pólizas de seguros asociadas a clientes';
+
+-- MIGRACIÓN: agregar columna si la tabla ya existe
+alter table public.polizas add column if not exists recibos_vigencias jsonb default '[]'::jsonb;
 
 -- ========================================
 -- 4. TABLA: configuracion (Configuración global)

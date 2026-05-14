@@ -1,0 +1,363 @@
+/* src/styles/ConfigView.css */
+
+.config-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-bottom: 50px;
+}
+
+/* --- TABS --- */
+.config-tabs {
+  display: flex;
+  flex-direction: row;
+  border-bottom: 2px solid #e2e8f0;
+  margin-bottom: 28px;
+  gap: 4px;
+}
+
+.config-tab {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s;
+  outline: none;
+}
+
+.config-tab.active {
+  border-bottom: 3px solid #003786;
+  color: #003786;
+}
+
+.config-tab:not(.active) {
+  color: #64748b;
+}
+
+.config-tab:not(.active):hover {
+  color: #334155;
+  background: #f8fafc;
+  border-radius: 6px 6px 0 0;
+}
+
+/* --- SECTION CARD --- */
+.config-section {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.config-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 20px 0;
+}
+
+/* --- TABLE --- */
+.config-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.config-table th {
+  text-align: left;
+  padding: 8px 10px;
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.config-table td {
+  padding: 10px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.config-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* --- INLINE EDIT ROW --- */
+.config-edit-row td {
+  background: #f0f9ff;
+  border-bottom: 1px solid #bae6fd;
+}
+
+.config-edit-inputs {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.config-edit-inputs input,
+.config-edit-inputs select {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #0f172a;
+  background: white;
+  outline: none;
+}
+
+.config-edit-inputs input:focus,
+.config-edit-inputs select:focus {
+  border-color: #003786;
+}
+
+/* --- BUTTONS --- */
+.config-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.config-btn:hover {
+  opacity: 0.85;
+}
+
+.config-btn-primary {
+  background: #003786;
+  color: white;
+}
+
+.config-btn-secondary {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.config-btn-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.config-btn-danger:hover {
+  background: #fecaca;
+  opacity: 1;
+}
+
+.config-btn-save {
+  background: #166534;
+  color: white;
+}
+
+/* --- ROLE BADGE --- */
+.role-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.role-badge-admin {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.role-badge-employee {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* --- CATALOG GRID --- */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 700px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- CATALOG CARD --- */
+.catalog-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.catalog-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 14px 0;
+}
+
+.catalog-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* --- CATALOG ITEM --- */
+.catalog-item {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+  color: #1e293b;
+}
+
+.catalog-item:last-child {
+  border-bottom: none;
+}
+
+.catalog-item-remove {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  line-height: 1;
+  transition: color 0.15s, background 0.15s;
+}
+
+.catalog-item-remove:hover {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+/* --- CATALOG ADD ROW --- */
+.catalog-add-row {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.catalog-add-row input {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+
+.catalog-add-row input:focus {
+  border-color: #003786;
+}
+
+.catalog-add-btn {
+  padding: 7px 14px;
+  background: #003786;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.catalog-add-btn:hover {
+  opacity: 0.85;
+}
+
+/* --- NOTIFICATIONS TAB --- */
+.config-notif-card {
+  max-width: 480px;
+}
+
+.config-notif-label {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.config-notif-email-display {
+  background: #f1f5f9;
+  padding: 10px 14px;
+  border-radius: 6px;
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 13px;
+  word-break: break-all;
+  margin-bottom: 14px;
+}
+
+.config-notif-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.config-notif-form input {
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+
+.config-notif-form input:focus {
+  border-color: #003786;
+}
+
+.config-notif-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* --- EMPTY / ERROR STATES --- */
+.config-empty {
+  color: #64748b;
+  font-size: 13px;
+  padding: 16px 0;
+  text-align: center;
+}
+
+.config-error {
+  color: #b91c1c;
+  font-size: 13px;
+  padding: 10px 0;
+}
+
+/* --- ACCESS DENIED --- */
+.config-denied {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.config-denied-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.config-denied h2 {
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+
+.config-denied p {
+  color: #64748b;
+  font-size: 14px;
+}

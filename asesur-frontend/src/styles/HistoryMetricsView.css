@@ -215,3 +215,198 @@
   color: #64748b;
   text-align: center;
 }
+
+/* --- TABLA ASEGURADORAS --- */
+.insurer-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.insurer-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.insurer-table tbody tr:last-child td { border-bottom: none; }
+.dot {
+  display: inline-block;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+  flex-shrink: 0;
+}
+
+/* === BI CARDS === */
+.bi-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 24px;
+}
+
+.bi-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bi-subtitle {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* Mejor / Peor mes */
+.best-worst-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.bw-box {
+  flex: 1;
+  padding: 20px 24px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.bw-box.best  { background: #f0fdf4; border: 1px solid #86efac; }
+.bw-box.worst { background: #fff7ed; border: 1px solid #fdba74; }
+
+.bw-divider {
+  width: 1px;
+  background: #e2e8f0;
+  margin: 0 20px;
+}
+
+.bw-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+.bw-mes {
+  font-size: 28px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.bw-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e40af;
+  margin: 4px 0;
+}
+
+.bw-sub {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Tabla BI compartida */
+.bi-table-h {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.bi-table-h th {
+  text-align: left;
+  padding: 8px 10px;
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  border-bottom: 1px solid #e2e8f0;
+}
+.bi-table-h td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+}
+.bi-table-h tbody tr:hover { background: #f8fafc; }
+.rank-cell { font-weight: 700; color: #64748b; }
+
+.bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bar-fill {
+  height: 6px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+  min-width: 4px;
+}
+.bar-label {
+  font-size: 11px;
+  color: #475569;
+  min-width: 34px;
+}
+
+/* Tipo de póliza cards */
+.tipo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.tipo-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.tipo-bar-line {
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  border-radius: 10px 0 0 10px;
+}
+
+.tipo-nombre {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 6px;
+  padding-left: 8px;
+}
+
+.tipo-valor {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  padding-left: 8px;
+}
+
+.tipo-sub {
+  font-size: 11px;
+  color: #64748b;
+  padding-left: 8px;
+  margin: 3px 0 10px;
+}
+
+.tipo-progress-bg {
+  height: 4px;
+  background: #e2e8f0;
+  border-radius: 2px;
+  margin-left: 8px;
+}
+
+.tipo-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+}
+
+@media (max-width: 768px) {
+  .charts-layout    { grid-template-columns: 1fr; }
+  .best-worst-grid  { flex-direction: column; gap: 12px; }
+  .bw-divider       { display: none; }
+  .tipo-grid        { grid-template-columns: 1fr 1fr; }
+}

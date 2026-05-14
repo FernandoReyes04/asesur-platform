@@ -16,6 +16,8 @@ export default function RenewalsView() {
   // --- ESTADO PANEL LATERAL ---
   const [showPanel, setShowPanel] = useState(true)
 
+  const [saving, setSaving] = useState(null)
+
   // --- FILTROS ---
   const [filterDate, setFilterDate] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
@@ -102,6 +104,53 @@ export default function RenewalsView() {
       setSearchTerm('')
       setFilterStatus('Todos')
       setFilteredRenewals(allRenewals)
+  }
+
+  // --- GESTIÓN DE RENOVACIÓN ---
+  const handleMarkRenovacion = async (item, newEstado) => {
+    setSaving(item.id)
+    const payload = {
+      cliente_id:        item.cliente_id,
+      numero_poliza:     item.numero_poliza,
+      aseguradora:       item.aseguradora,
+      tipo_poliza:       item.tipo_poliza,
+      forma_pago:        item.forma_pago,
+      vendedor:          item.vendedor,
+      estado:            newEstado,
+      poliza_inicio:     item.poliza_inicio,
+      poliza_fin:        item.poliza_fin,
+      recibo_inicio:     item.recibo_inicio,
+      recibo_fin:        item.recibo_fin,
+      prima_neta:        item.prima_neta,
+      prima_total:       item.prima_total,
+      numero_recibo:     item.numero_recibo,
+      recibos_vigencias: item.recibos_vigencias,
+    }
+    try {
+      const res = await authFetch(`${API_URL}/polizas/${item.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      })
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}))
+        throw new Error(errBody.details?.join(' | ') || errBody.error || 'Error al guardar')
+      }
+      if (newEstado === 'renovada') {
+        setAllRenewals(prev => prev.filter(i => i.id !== item.id))
+        setFilteredRenewals(prev => prev.filter(i => i.id !== item.id))
+      } else {
+        const newStatus = newEstado === 'cancelada' ? 'Cancelada' : 'Por Renovar'
+        const updateList = list => list.map(i =>
+          i.id === item.id ? { ...i, estado: newEstado, status: newStatus } : i
+        )
+        setAllRenewals(prev => updateList(prev))
+        setFilteredRenewals(prev => updateList(prev))
+      }
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setSaving(null)
+    }
   }
 
   // --- TIMELINE (Solo mostramos las vigentes por renovar) ---
@@ -218,20 +267,23 @@ export default function RenewalsView() {
                                   <th>Contacto</th>
                                   <th>Fin Vigencia General</th>
                                   <th>Estatus</th>
+                                  <th>Gestión</th>
                               </tr>
                           </thead>
                           <tbody>
                               {filteredRenewals.length === 0 ? (
-                                  <tr><td colSpan="6" className="empty-table">No se encontraron pólizas.</td></tr>
+                                  <tr><td colSpan="7" className="empty-table">No se encontraron pólizas.</td></tr>
                               ) : (
-                                  filteredRenewals.map((item, i) => (
+                                  filteredRenewals.map((item, i) => {
+                                      const isCancelled  = item.status === 'Cancelada'
+                                      const isSavingThis = saving === item.id
+                                      return (
                                       <tr key={i}>
                                           <td className="td-policy">{item.numero_poliza}</td>
                                           <td>{item.aseguradora}</td>
                                           <td className="td-client">{item.clientes?.nombre} {item.clientes?.apellido}</td>
                                           <td>
                                               <div>Tel: {item.clientes?.telefono || '-'}</div>
-                                              <div className="td-contact-sub">{item.clientes?.email}</div>
                                           </td>
                                           <td className="td-date">{item.poliza_fin}</td>
                                           <td>
@@ -239,8 +291,30 @@ export default function RenewalsView() {
                                                   {item.status === 'Vencida' ? 'NO VIGENTE' : item.status === 'Cancelada' ? 'CANCELADA' : 'POR RENOVAR'}
                                               </span>
                                           </td>
+                                          <td>
+                                              {isSavingThis ? (
+                                                  <span style={{ fontSize:'11px', color:'#64748b' }}>Guardando...</span>
+                                              ) : isCancelled ? (
+                                                  <button
+                                                      onClick={() => handleMarkRenovacion(item, 'activa')}
+                                                      style={{ background:'#f1f5f9', border:'1px solid #cbd5e1', borderRadius:'6px', padding:'4px 12px', fontSize:'11px', cursor:'pointer', color:'#475569' }}
+                                                  >↩ Revertir</button>
+                                              ) : (
+                                                  <div style={{ display:'flex', gap:'6px' }}>
+                                                      <button
+                                                          onClick={() => handleMarkRenovacion(item, 'renovada')}
+                                                          style={{ background:'#dcfce7', border:'1px solid #86efac', borderRadius:'6px', padding:'4px 12px', fontSize:'11px', cursor:'pointer', color:'#166534', fontWeight:'700' }}
+                                                      >✓ Renovada</button>
+                                                      <button
+                                                          onClick={() => handleMarkRenovacion(item, 'cancelada')}
+                                                          style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:'6px', padding:'4px 12px', fontSize:'11px', cursor:'pointer', color:'#991b1b' }}
+                                                      >✕ No Renovar</button>
+                                                  </div>
+                                              )}
+                                          </td>
                                       </tr>
-                                  ))
+                                      )
+                                  })
                               )}
                           </tbody>
                       </table>

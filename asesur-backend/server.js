@@ -17,9 +17,12 @@ const recordsRoutes = require('./src/routes/recordsRoutes'); // <--- Si faltaba
 const metricsRoutes = require('./src/routes/metricsRoutes'); // <--- Si faltaba
 const configRoutes = require('./src/routes/configRoutes');   // <--- Si faltaba
 const exchangeRoutes = require('./src/routes/exchangeRoutes');
+const adminRoutes = require('./src/routes/adminRoutes');
+const resetRoutes = require('./src/routes/resetRoutes');
 
 // --- IMPORTACIÓN DE SERVICIOS ---
 const notificationService = require('./src/services/notificationService');
+const migrationService   = require('./src/services/migrationService');
 
 // --- LÓGICA DE CLUSTERING (ROBUSTEZ) ---
 const numCPUs = os.cpus().length;
@@ -107,6 +110,8 @@ if (isProduction && cluster.isPrimary) {
   app.use('/api/metrics', metricsRoutes);   // Para las gráficas de dinero
   app.use('/api/config', configRoutes);     // Para la configuración del sistema
   app.use('/api/exchange', exchangeRoutes); // Tipo de cambio (proxy Banxico)
+  app.use('/api/auth/admin', adminRoutes);  // Verificación y registro por admin
+  app.use('/api/auth/reset', resetRoutes); // Recuperación de contraseña
 
   // Health Check
   app.get('/', (req, res) => {
@@ -130,15 +135,15 @@ if (isProduction && cluster.isPrimary) {
     });
   });
 
-  app.listen(PORT, () => {
+  app.listen(PORT, async () => {
     console.log(`🛡️ Servidor escuchando en puerto ${PORT} (PID: ${process.pid})`);
-    
-    // --- 5. INICIAR CRON JOB AQUÍ (SOLO DESARROLLO) ---
-    // Si NO estamos en producción, el bloque "Maestro" de arriba no se ejecuta.
-    // Así que debemos iniciar el Cron aquí para que funcione mientras programas en tu laptop.
+
     if (!isProduction) {
         console.log('🔧 Modo Desarrollo detectado: Iniciando Cron Job local.');
         notificationService.initDailyScheduler();
     }
+
+    // Verificar y aplicar migraciones de BD al arrancar
+    await migrationService.checkAndMigrate();
   });
 }

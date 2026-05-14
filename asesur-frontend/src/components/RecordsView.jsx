@@ -12,14 +12,14 @@ export default function RecordsView() {
   const [isEditing, setIsEditing] = useState(false)
   const [editFormData, setEditFormData] = useState({})
 
-  // ✅ CORRECCIÓN 1: Usamos la URL dinámica (Localhost para pruebas, Nube para producción)
+  // CORRECCIÓN 1: Usamos la URL dinámica (Localhost para pruebas, Nube para producción)
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
   const handleSearch = useCallback(async (term) => {
     setSearchTerm(term)
     setLoading(true)
     try {
-      // ✅ CORRECCIÓN 2: Apuntamos a '/clientes', no a '/records'
+      // CORRECCIÓN 2: Apuntamos a '/clientes', no a '/records'
       const endpoint = term 
         ? `${API_URL}/clientes/search?q=${term}`
         : `${API_URL}/clientes`;
@@ -57,27 +57,27 @@ export default function RecordsView() {
   // --- FUNCIÓN: ELIMINAR PÓLIZA ---
   const handleDeletePolicy = async (policyId) => {
     const confirmDelete = window.confirm(
-        "⚠️ ¿Estás seguro de que quieres ELIMINAR esta póliza?\n\nEsta acción la borrará permanentemente de la base de datos y NO se puede deshacer."
+        "¿Estás seguro de que quieres ELIMINAR esta póliza?\n\nEsta acción la borrará permanentemente de la base de datos y NO se puede deshacer."
     );
 
     if (!confirmDelete) return;
 
     try {
       setLoading(true);
-      // ✅ CORRECCIÓN 3: Usamos API_URL dinámica
+      // CORRECCIÓN 3: Usamos API_URL dinámica
       const response = await authFetch(`${API_URL}/polizas/${policyId}`, {
         method: 'DELETE',
       });
 
       if (!response.ok) throw new Error("No se pudo eliminar la póliza. Intenta de nuevo.");
 
-      alert("🗑️ Póliza eliminada correctamente.");
+      alert("Póliza eliminada correctamente.");
       
       // Refrescamos la lista
       handleSearch(searchTerm);
 
     } catch (error) {
-      alert("❌ Error: " + error.message);
+      alert("Error: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -91,14 +91,14 @@ export default function RecordsView() {
 
   const handleSaveChanges = async () => {
     try {
-      // ✅ CORRECCIÓN 4: Usamos API_URL dinámica
+      // CORRECCIÓN 4: Usamos API_URL dinámica
       const response = await authFetch(`${API_URL}/polizas/${selectedRecord.poliza.id}`, {
         method: 'PUT',
         body: JSON.stringify(editFormData)
       })
 
       if (!response.ok) throw new Error("Error al actualizar")
-      alert("✅ Póliza actualizada correctamente")
+      alert("Póliza actualizada correctamente")
       
       setSelectedRecord({ ...selectedRecord, poliza: editFormData })
       setIsEditing(false)
@@ -211,7 +211,7 @@ export default function RecordsView() {
                                         {/* CONTENEDOR DE BOTONES */}
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', alignItems: 'flex-end' }}>
                                             <button onClick={(e) => { e.stopPropagation(); openModal(p, cliente); }} className="view-btn">
-                                                👁️ Ver Detalle
+                                                Ver Detalle
                                             </button>
                                             
                                             <button 

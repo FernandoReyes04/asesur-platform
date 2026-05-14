@@ -113,7 +113,9 @@ export default function ClientManagement({ user }) {
         }
       }
 
-      const payload = { ...formData, ine_url: publicUrl, agente_id: user.id || user.user?.id }
+      // Limpiar teléfono: enviar solo 10 dígitos sin formato
+      const rawPhone = formData.telefono.replace(/\D/g, '').replace(/^52/, '').slice(0, 10)
+      const payload = { ...formData, telefono: rawPhone, ine_url: publicUrl }
       delete payload.archivo; delete payload.ine_url_existente;
 
       const url = selectedClient ? `${API_URL}/clientes/${selectedClient.id}` : `${API_URL}/clientes`
@@ -124,8 +126,11 @@ export default function ClientManagement({ user }) {
         body: JSON.stringify(payload)
       })
 
-      if (!response.ok) throw new Error("Error en la operación")
-      alert("✅ Datos guardados correctamente")
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}))
+        throw new Error(errBody.details?.join(' | ') || errBody.error || 'Error en la operación')
+      }
+      alert("Datos guardados correctamente")
       handleReset()
       fetchClients(searchTerm) 
     } catch (error) { 
@@ -194,7 +199,7 @@ export default function ClientManagement({ user }) {
                 onChange={(e) => e.target.files[0] && setFormData({...formData, archivo: e.target.files[0]})} 
                 className="file-input-hidden" 
             />
-            <div className="upload-icon">📂</div>
+            <div className="upload-icon"></div>
             <div className="upload-text">
                 {formData.archivo ? formData.archivo.name : (selectedClient ? 'Arrastra para cambiar INE' : 'Sube INE o PDF aquí')}
             </div>
@@ -227,7 +232,7 @@ export default function ClientManagement({ user }) {
                   <div className="client-type">{c.tipo_persona}</div>
                   {c.telefono && <div className="client-phone">{c.telefono}</div>}
                   
-                  {/* 👇 AQUÍ AGREGAMOS EL BOTÓN DE VER DOCUMENTO 👇 */}
+                  {/* AQUÍ AGREGAMOS EL BOTÓN DE VER DOCUMENTO */}
                   {c.ine_url && (
                     <a 
                         href={c.ine_url} 
@@ -248,7 +253,7 @@ export default function ClientManagement({ user }) {
                         Ver Documentación
                     </a>
                   )}
-                  {/* 👆 FIN DEL AGREGADO 👆 */}
+                  {/* FIN DEL AGREGADO */}
 
                 </td>
                 <td className="client-rfc">{c.rfc || '---'}</td>

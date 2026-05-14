@@ -2,6 +2,95 @@ import { useState, useEffect } from 'react'
 import { authFetch } from '../utils/authHeaders'
 import '../styles/RecordsView.css'
 
+const DEFAULT_CATALOGS = {
+  aseguradoras: ['Banorte', 'Atlas', 'Qualitas', 'Inbursa', 'General de Seguros', 'Latino', 'HDI', 'Axa'],
+  tipos_poliza: ['Seguro de Vida', 'Seguro de Auto', 'Seguro de Gastos Médicos Mayores', 'Seguro de Daños', 'Plan Personal de Retiro'],
+  vendedores: ['Oficina'],
+}
+
+const RECIBOS_POR_FORMA_PAGO = {
+  'Mensual': 12,
+  'Bimestral': 6,
+  'Trimestral': 4,
+  'Cuatrimestral': 3,
+  'Semestral': 2,
+  'Anual': 1,
+}
+
+const MESES_POR_FORMA_PAGO = {
+  'Mensual': 1,
+  'Bimestral': 2,
+  'Trimestral': 3,
+  'Cuatrimestral': 4,
+  'Semestral': 6,
+  'Anual': 12,
+}
+
+const buildEmptyRecibos = (count) =>
+  Array.from({ length: count }, () => ({ inicio: '', fin: '', estado: 'pendiente' }))
+
+const addMonths = (dateStr, months) => {
+  if (!dateStr) return ''
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const result = new Date(y, m - 1 + months, d)
+  const ry = result.getFullYear()
+  const rm = String(result.getMonth() + 1).padStart(2, '0')
+  const rd = String(result.getDate()).padStart(2, '0')
+  return `${ry}-${rm}-${rd}`
+}
+
+const autoGenerateRecibos = (primerInicio, formaPago, count) => {
+  if (!primerInicio) return buildEmptyRecibos(count)
+  const interval = MESES_POR_FORMA_PAGO[formaPago] || 1
+  return Array.from({ length: count }, (_, i) => ({
+    inicio: addMonths(primerInicio, i * interval),
+    fin:    addMonths(primerInicio, (i + 1) * interval),
+    estado: 'pendiente',
+  }))
+}
+
+const RECIBO_ESTADO_CONFIG = {
+  pagado:     { label: 'Pagado',      icon: '', bg: '#dcfce7', text: '#166534', border: '#86efac' },
+  activa:     { label: 'En Vigencia', icon: '', bg: '#dbeafe', text: '#1e40af', border: '#93c5fd' },
+  expediente: { label: 'Expediente',  icon: '', bg: '#f3f4f6', text: '#374151', border: '#d1d5db' },
+  pendiente:  { label: 'Pendiente',   icon: '', bg: '#fef9c3', text: '#854d0e', border: '#fde047' },
+  por_pagar:  { label: 'Por Pagar',   icon: '', bg: '#f8fafc', text: '#64748b', border: '#e2e8f0' },
+  vencido:    { label: 'Vencido',     icon: '', bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' },
+  cancelada:  { label: 'Cancelado',   icon: '', bg: '#f3f4f6', text: '#6b7280', border: '#d1d5db' },
+}
+
+const getReciboEstado = (recibo, polizaEstado) => {
+  const today = new Date().toISOString().split('T')[0]
+  if (!recibo.inicio || !recibo.fin) return 'por_pagar'
+  // Estado individual tiene prioridad absoluta
+  if (recibo.estado === 'pagado')    return 'pagado'
+  if (recibo.estado === 'cancelada') return 'cancelada'
+  if (recibo.estado === 'vencido')   return 'vencido'
+  // Estado de la póliza tiene prioridad sobre fechas
+  // (si la póliza está pagada o cancelada, todos sus recibos lo reflejan)
+  if (polizaEstado === 'pagado')    return 'pagado'
+  if (polizaEstado === 'cancelada') return 'cancelada'
+  // Lógica automática por fechas
+  if (recibo.fin < today)    return 'vencido'
+  if (recibo.inicio > today) return 'por_pagar'
+  // Periodo actualmente vigente: inferir del estado de la póliza
+  if (polizaEstado === 'vencido')    return 'vencido'
+  if (polizaEstado === 'activa')     return 'activa'
+  if (polizaEstado === 'expediente') return 'expediente'
+  return 'pendiente'
+}
+
+// Deriva el estado efectivo de la póliza a partir de sus recibos
+// (resuelve datos históricos donde poliza.estado quedó desincronizado)
+const derivePolizaEstado = (poliza) => {
+  const recibos = poliza.recibos_vigencias || []
+  if (recibos.length === 0) return poliza.estado
+  if (recibos.every(r => r.estado === 'pagado')) return 'pagado'
+  if (recibos.every(r => r.estado === 'cancelada')) return 'cancelada'
+  if (poliza.estado === 'pagado' && !recibos.every(r => r.estado === 'pagado')) return 'activa'
+  return poliza.estado
+}
+
 export default function RecordsView() {
   const [searchTerm, setSearchTerm] = useState('')
   const [results, setResults] = useState([])
@@ -11,9 +100,19 @@ export default function RecordsView() {
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
   const [editFormData, setEditFormData] = useState({})
+  const [editRecibos, setEditRecibos] = useState([])
 
   // 1. URL DINÁMICA (Localhost o Nube)
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+
+  const [catalogs, setCatalogs] = useState(DEFAULT_CATALOGS)
+
+  useEffect(() => {
+    authFetch(`${API_URL}/config/catalogs`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data) setCatalogs(data) })
+      .catch(() => {})
+  }, [API_URL])
 
   useEffect(() => { handleSearch('') }, [])
 
@@ -61,7 +160,7 @@ export default function RecordsView() {
   // --- FUNCIÓN: ELIMINAR PÓLIZA ---
   const handleDeletePolicy = async (policyId) => {
     const confirmDelete = window.confirm(
-        "⚠️ ¿Estás seguro de que quieres ELIMINAR esta póliza?\n\nEsta acción la borrará permanentemente de la base de datos y NO se puede deshacer."
+        "¿Estás seguro de que quieres ELIMINAR esta póliza?\n\nEsta acción la borrará permanentemente de la base de datos y NO se puede deshacer."
     );
 
     if (!confirmDelete) return;
@@ -75,11 +174,11 @@ export default function RecordsView() {
 
       if (!response.ok) throw new Error("No se pudo eliminar la póliza.");
 
-      alert("🗑️ Póliza eliminada correctamente.");
+      alert("Póliza eliminada correctamente.");
       handleSearch(searchTerm); // Recargamos
 
     } catch (error) {
-      alert("❌ Error: " + error.message);
+      alert("Error: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -87,26 +186,106 @@ export default function RecordsView() {
 
   const openModal = (poliza, cliente) => {
     setSelectedRecord({ poliza, cliente })
-    setIsEditing(false) 
-    setEditFormData(poliza) 
+    setIsEditing(false)
+    setEditFormData(poliza)
+    // Inicializar recibos: usar el array si existe, o construir uno del recibo simple
+    const recibosExistentes = poliza.recibos_vigencias && poliza.recibos_vigencias.length > 0
+      ? poliza.recibos_vigencias
+      : [{ inicio: poliza.recibo_inicio || '', fin: poliza.recibo_fin || '' }]
+    setEditRecibos(recibosExistentes)
+  }
+
+  const handleEditFormaPagoChange = (forma_pago) => {
+    const count = RECIBOS_POR_FORMA_PAGO[forma_pago] || 1
+    setEditFormData(prev => ({ ...prev, forma_pago }))
+    // Recalcular recibos si ya hay fecha de inicio; si no, redimensionar
+    setEditRecibos(prev => {
+      const primerInicio = prev[0]?.inicio
+      if (primerInicio) return autoGenerateRecibos(primerInicio, forma_pago, count)
+      if (count === prev.length) return prev
+      if (count > prev.length) return [...prev, ...buildEmptyRecibos(count - prev.length)]
+      return prev.slice(0, count)
+    })
+  }
+
+  const handleEditReciboChange = (index, field, value) => {
+    setEditRecibos(prev => {
+      // Al cambiar el inicio del primer recibo → auto-llenar todos
+      if (index === 0 && field === 'inicio') {
+        const count = prev.length
+        return autoGenerateRecibos(value, editFormData.forma_pago, count)
+      }
+      // Edición manual libre para cualquier otro campo
+      const updated = [...prev]
+      updated[index] = { ...updated[index], [field]: value }
+      return updated
+    })
   }
 
   const handleSaveChanges = async () => {
     try {
-      // Usamos API_URL dinámica
+      const numRecibos = editRecibos.length
+      const payload = {
+        ...editFormData,
+        recibos_vigencias: editRecibos,
+        recibo_inicio: editRecibos[0]?.inicio || '',
+        recibo_fin: editRecibos[numRecibos - 1]?.fin || '',
+        numero_recibo: `1/${numRecibos}`,
+      }
+
       const response = await authFetch(`${API_URL}/polizas/${selectedRecord.poliza.id}`, {
         method: 'PUT',
-        body: JSON.stringify(editFormData)
+        body: JSON.stringify(payload)
       })
 
       if (!response.ok) throw new Error("Error al actualizar")
-      alert("✅ Póliza actualizada correctamente")
-      
-      setSelectedRecord({ ...selectedRecord, poliza: editFormData })
+      alert("Póliza actualizada correctamente")
+
+      setSelectedRecord({ ...selectedRecord, poliza: { ...payload } })
       setIsEditing(false)
-      handleSearch(searchTerm) 
+      handleSearch(searchTerm)
 
     } catch (error) { alert(error.message) }
+  }
+
+  const handleQuickReciboEstado = async (reciboIndex, newEstado) => {
+    const poliza = selectedRecord.poliza
+    const base = poliza.recibos_vigencias?.length > 0
+      ? poliza.recibos_vigencias
+      : [{ inicio: poliza.recibo_inicio, fin: poliza.recibo_fin, estado: 'pendiente' }]
+    const recibos = base.map((r, i) =>
+      i === reciboIndex ? { ...r, estado: newEstado } : r
+    )
+
+    // Calcular nuevo estado de póliza (igual que en Cobranza)
+    const IMMUNE = ['activa', 'expediente']
+    let newPolizaEstado = poliza.estado
+    if (newEstado === 'cancelada') {
+      newPolizaEstado = 'cancelada'
+    } else if (newEstado === 'pagado') {
+      newPolizaEstado = recibos.every(r => r.estado === 'pagado') ? 'pagado' : 'activa'
+    } else if (newEstado === 'pendiente') {
+      if (!IMMUNE.includes(poliza.estado)) newPolizaEstado = 'activa'
+    }
+
+    try {
+      const response = await authFetch(`${API_URL}/polizas/${poliza.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ ...poliza, recibos_vigencias: recibos, estado: newPolizaEstado })
+      })
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        throw new Error(body.details?.join(' | ') || body.error || 'Error al actualizar')
+      }
+      // Actualizar modal con recibos y nuevo estado de póliza
+      setSelectedRecord(prev => ({
+        ...prev,
+        poliza: { ...prev.poliza, recibos_vigencias: recibos, estado: newPolizaEstado }
+      }))
+      handleSearch(searchTerm)
+    } catch (err) {
+      alert(err.message)
+    }
   }
 
   const money = (val) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(val)
@@ -119,10 +298,12 @@ export default function RecordsView() {
 
   const getStatusStyle = (estado) => {
     switch (estado) {
-        case 'pagado': return { bg: '#dcfce7', text: '#166534' } 
-        case 'vencido': return { bg: '#fee2e2', text: '#991b1b' } 
-        case 'cancelada': return { bg: '#f3f4f6', text: '#6b7280' } 
-        default: return { bg: '#fef9c3', text: '#854d0e' } 
+      case 'activa':     return { bg: '#dbeafe', text: '#1e40af' }
+      case 'pagado':     return { bg: '#dcfce7', text: '#166534' }
+      case 'expediente': return { bg: '#f3f4f6', text: '#374151' }
+      case 'vencido':    return { bg: '#fee2e2', text: '#991b1b' }
+      case 'cancelada':  return { bg: '#f3f4f6', text: '#6b7280' }
+      default:           return { bg: '#fef9c3', text: '#854d0e' }  // pendiente
     }
   }
 
@@ -193,7 +374,8 @@ export default function RecordsView() {
                             </thead>
                             <tbody>
                                 {polizas.map(p => {
-                                const statusStyle = getStatusStyle(p.estado)
+                                const efectivo = derivePolizaEstado(p)
+                                const statusStyle = getStatusStyle(efectivo)
                                 return (
                                     <tr key={p.id}>
                                     <td className="policy-number">{p.numero_poliza}</td>
@@ -206,13 +388,13 @@ export default function RecordsView() {
                                     <td className="amount">{money(p.prima_total)}</td>
                                     <td>
                                         <span className="status-tag" style={{ color: statusStyle.text, background: statusStyle.bg }}>
-                                            {p.estado}
+                                            {efectivo}
                                         </span>
                                     </td>
                                     <td style={{ textAlign:'right' }}>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', alignItems: 'flex-end' }}>
                                             <button onClick={(e) => { e.stopPropagation(); openModal(p, cliente); }} className="view-btn">
-                                                👁️ Ver Detalle
+                                                Ver Detalle
                                             </button>
                                             
                                             <button 
@@ -318,8 +500,8 @@ export default function RecordsView() {
                     <div style={{flex:1, marginRight:'10px'}}>
                         <span className="mini-label">Aseguradora</span>
                         {isEditing ? (
-                            <select value={editFormData.aseguradora || 'Banorte'} onChange={e=>setEditFormData({...editFormData, aseguradora:e.target.value})} className="edit-input">
-                                <option>Banorte</option><option>Atlas</option><option>Qualitas</option><option>Inbursa</option><option>General de Seguros</option><option>Latino</option><option>El Aguila</option><option>Axxa</option>
+                            <select value={editFormData.aseguradora || ''} onChange={e=>setEditFormData({...editFormData, aseguradora:e.target.value})} className="edit-input">
+                                {catalogs.aseguradoras.map(a => <option key={a}>{a}</option>)}
                             </select>
                         ) : (
                             <span className="info-value-bold-blue">{selectedRecord.poliza.aseguradora || '---'}</span>
@@ -328,8 +510,8 @@ export default function RecordsView() {
                     <div style={{flex:1}}>
                         <span className="mini-label">Tipo de Póliza</span>
                         {isEditing ? (
-                            <select value={editFormData.tipo_poliza} onChange={e=>setEditFormData({...editFormData, tipo_poliza:e.target.value})} className="edit-input">
-                                <option>Seguro de Vida</option><option>Seguro de Auto</option><option>Seguro de Gastos Médicos Mayores</option><option>Seguro de Daños</option><option>Plan Personal de Retiro</option>
+                            <select value={editFormData.tipo_poliza || ''} onChange={e=>setEditFormData({...editFormData, tipo_poliza:e.target.value})} className="edit-input">
+                                {catalogs.tipos_poliza.map(t => <option key={t}>{t}</option>)}
                             </select>
                         ) : (
                             <span className="info-value-bold">{selectedRecord.poliza.tipo_poliza || '---'}</span>
@@ -341,8 +523,8 @@ export default function RecordsView() {
                     <div style={{flex:1}}>
                         <span className="mini-label">Vendedor</span>
                         {isEditing ? (
-                            <select value={editFormData.vendedor} onChange={e=>setEditFormData({...editFormData, vendedor:e.target.value})} className="edit-input">
-                                <option>Oficina</option><option>Shirley</option><option>Yamile</option><option>Gerardo</option><option>Aaron</option><option>Don Luis</option>
+                            <select value={editFormData.vendedor || ''} onChange={e=>setEditFormData({...editFormData, vendedor:e.target.value})} className="edit-input">
+                                {catalogs.vendedores.map(v => <option key={v}>{v}</option>)}
                             </select>
                         ) : (
                             <span className="info-value-bold">{selectedRecord.poliza.vendedor || 'Oficina'}</span>
@@ -352,22 +534,168 @@ export default function RecordsView() {
                         <span className="mini-label">Estado</span>
                         {isEditing ? (
                             <select value={editFormData.estado} onChange={e=>setEditFormData({...editFormData, estado:e.target.value})} className="edit-input">
-                                <option value="activa">ACTIVA</option><option value="cancelada">CANCELADA</option><option value="vencida">VENCIDA</option>
+                                <option value="pendiente">PENDIENTE</option>
+                                <option value="activa">ACTIVA</option>
+                                <option value="pagado">PAGADO</option>
+                                <option value="expediente">EXPEDIENTE</option>
+                                <option value="cancelada">CANCELADA</option>
+                                <option value="vencido">VENCIDO</option>
                             </select>
                         ) : (
-                            <span style={{fontWeight:'bold', color: getStatusStyle(selectedRecord.poliza.estado).text, textTransform:'uppercase'}}>
-                                {selectedRecord.poliza.estado}
+                            <span style={{fontWeight:'bold', color: getStatusStyle(derivePolizaEstado(selectedRecord.poliza)).text, textTransform:'uppercase'}}>
+                                {derivePolizaEstado(selectedRecord.poliza)}
                             </span>
                         )}
                     </div>
                   </div>
 
                   <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px'}}>
-                      <div><span className="info-label" style={{display:'block'}}>No. Recibo</span>{isEditing ? <input type="text" value={editFormData.numero_recibo} onChange={e=>setEditFormData({...editFormData, numero_recibo:e.target.value})} className="edit-input" /> : <div style={{fontWeight:'500'}}>{selectedRecord.poliza.numero_recibo}</div>}</div>
-                      <div><span className="info-label" style={{display:'block'}}>Forma Pago</span>{isEditing ? <select value={editFormData.forma_pago} onChange={e=>setEditFormData({...editFormData, forma_pago:e.target.value})} className="edit-input"><option>Mensual</option><option>Semestral</option><option>Anual</option></select> : <div style={{fontWeight:'500'}}>{selectedRecord.poliza.forma_pago}</div>}</div>
+                    <div>
+                      <span className="info-label" style={{display:'block'}}>No. Recibo</span>
+                      <div style={{fontWeight:'500'}}>{selectedRecord.poliza.numero_recibo || `1/${editRecibos.length}`}</div>
+                    </div>
+                    <div>
+                      <span className="info-label" style={{display:'block'}}>Forma Pago</span>
+                      {isEditing ? (
+                        <select value={editFormData.forma_pago} onChange={e => handleEditFormaPagoChange(e.target.value)} className="edit-input">
+                          <option>Mensual</option>
+                          <option>Bimestral</option>
+                          <option>Trimestral</option>
+                          <option>Cuatrimestral</option>
+                          <option>Semestral</option>
+                          <option>Anual</option>
+                        </select>
+                      ) : (
+                        <div style={{fontWeight:'500'}}>{selectedRecord.poliza.forma_pago}</div>
+                      )}
+                    </div>
                   </div>
 
-                  <div><span className="info-label" style={{display:'block'}}>Vigencia del Recibo</span>{isEditing ? <div style={{display:'flex', gap:'5px'}}><input type="date" value={editFormData.recibo_inicio} onChange={e=>setEditFormData({...editFormData, recibo_inicio:e.target.value})} className="edit-input" /><input type="date" value={editFormData.recibo_fin} onChange={e=>setEditFormData({...editFormData, recibo_fin:e.target.value})} className="edit-input" /></div> : <div style={{color:'#0f172a', fontWeight:'bold'}}>Del {formatDate(selectedRecord.poliza.recibo_inicio)} al {formatDate(selectedRecord.poliza.recibo_fin)}</div>}</div>
+                  {/* VIGENCIAS DE RECIBOS */}
+                  <div>
+                    <span className="info-label" style={{display:'block', marginBottom:'8px'}}>
+                      Vigencias de Recibos
+                      {isEditing && (
+                        <span style={{marginLeft:'8px', fontSize:'10px', background:'#fff7ed', color:'#c2410c', border:'1px solid #fed7aa', borderRadius:'12px', padding:'1px 8px'}}>
+                          {editRecibos.length} recibo{editRecibos.length > 1 ? 's' : ''} · {editFormData.forma_pago}
+                        </span>
+                      )}
+                    </span>
+
+                    {isEditing ? (
+                      <table style={{width:'100%', borderCollapse:'collapse', fontSize:'12px'}}>
+                        <thead>
+                          <tr>
+                            <th style={{textAlign:'left', fontSize:'10px', color:'#64748b', padding:'3px 6px', borderBottom:'2px solid #e2e8f0'}}>#</th>
+                            <th style={{textAlign:'left', fontSize:'10px', color:'#64748b', padding:'3px 6px', borderBottom:'2px solid #e2e8f0'}}>Inicio</th>
+                            <th style={{textAlign:'left', fontSize:'10px', color:'#64748b', padding:'3px 6px', borderBottom:'2px solid #e2e8f0'}}>Fin</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {editRecibos.map((recibo, index) => (
+                            <tr key={index} style={{background: index === 0 ? '#fff7ed' : 'transparent'}}>
+                              <td style={{padding:'3px 6px', color:'#c2410c', fontWeight:'bold', whiteSpace:'nowrap'}}>
+                                {index + 1}/{editRecibos.length}
+                              </td>
+                              <td style={{padding:'2px 4px'}}>
+                                <input
+                                  type="date"
+                                  value={recibo.inicio || ''}
+                                  onChange={e => handleEditReciboChange(index, 'inicio', e.target.value)}
+                                  style={{width:'100%', padding:'4px 5px', border:`1px solid ${index===0?'#fb923c':'#e2e8f0'}`, borderRadius:'4px', fontSize:'11px', boxSizing:'border-box'}}
+                                />
+                              </td>
+                              <td style={{padding:'2px 4px'}}>
+                                <input
+                                  type="date"
+                                  value={recibo.fin || ''}
+                                  onChange={e => handleEditReciboChange(index, 'fin', e.target.value)}
+                                  style={{width:'100%', padding:'4px 5px', border:`1px solid ${index===0?'#fb923c':'#e2e8f0'}`, borderRadius:'4px', fontSize:'11px', boxSizing:'border-box'}}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (() => {
+                      const recibos = selectedRecord.poliza.recibos_vigencias?.length > 0
+                        ? selectedRecord.poliza.recibos_vigencias
+                        : [{ inicio: selectedRecord.poliza.recibo_inicio, fin: selectedRecord.poliza.recibo_fin }]
+                      const today = new Date().toISOString().split('T')[0]
+                      const currentIndex = recibos.findIndex(r => r.inicio <= today && r.fin >= today)
+                      const currentRecibo = currentIndex >= 0 ? recibos[currentIndex] : null
+                      const totalRecibos = recibos.length
+                      return (
+                        <div>
+                          {/* RECIBO ACTUAL */}
+                          {currentRecibo ? (
+                            <div style={{background:'#eff6ff', border:'2px solid #3b82f6', borderRadius:'10px', padding:'10px 14px', marginBottom:'10px'}}>
+                              <div style={{fontSize:'10px', fontWeight:'700', color:'#1e40af', textTransform:'uppercase', marginBottom:'4px', letterSpacing:'0.5px'}}>
+                                Recibo Actual — {currentIndex + 1} de {totalRecibos}
+                              </div>
+                              <div style={{fontSize:'13px', color:'#1e3a5f', fontWeight:'600'}}>
+                                {formatDate(currentRecibo.inicio)} → {formatDate(currentRecibo.fin)}
+                              </div>
+                            </div>
+                          ) : (
+                            <div style={{background:'#f8fafc', border:'1px dashed #cbd5e1', borderRadius:'8px', padding:'8px 12px', marginBottom:'10px', fontSize:'11px', color:'#94a3b8', textAlign:'center'}}>
+                              Sin recibo en vigencia actualmente
+                            </div>
+                          )}
+
+                          {/* LÍNEA DE TIEMPO */}
+                          <div style={{display:'flex', flexDirection:'column', gap:'3px', maxHeight:'220px', overflowY:'auto', paddingRight:'2px'}}>
+                            {recibos.map((r, i) => {
+                              const est = getReciboEstado(r, derivePolizaEstado(selectedRecord.poliza))
+                              const cfg = RECIBO_ESTADO_CONFIG[est]
+                              const isCurrent = i === currentIndex
+                              return (
+                                <div key={i} style={{
+                                  display:'flex', alignItems:'center', gap:'6px', padding:'5px 8px',
+                                  background: isCurrent ? '#eff6ff' : cfg.bg,
+                                  border: `1px solid ${isCurrent ? '#3b82f6' : cfg.border}`,
+                                  borderRadius:'6px',
+                                  opacity: est === 'por_pagar' ? 0.6 : 1,
+                                }}>
+                                  <span style={{fontSize:'12px', minWidth:'18px', textAlign:'center'}}>{cfg.icon}</span>
+                                  <span style={{fontSize:'10px', color:'#94a3b8', fontWeight:'600', minWidth:'36px'}}>{i+1}/{totalRecibos}</span>
+                                  <span style={{flex:1, fontSize:'11px', color:'#0f172a'}}>
+                                    {formatDate(r.inicio)} — {formatDate(r.fin)}
+                                  </span>
+                                  <span style={{fontSize:'10px', fontWeight:'600', color: cfg.text, background:'white', border:`1px solid ${cfg.border}`, borderRadius:'8px', padding:'1px 6px', whiteSpace:'nowrap'}}>
+                                    {cfg.label}
+                                  </span>
+                                  {/* Corrección de estado */}
+                                  <div style={{display:'flex', gap:'2px', marginLeft:'2px'}}>
+                                    {est === 'pagado' || est === 'cancelada' ? (
+                                      <button
+                                        onClick={() => handleQuickReciboEstado(i, 'pendiente')}
+                                        title="Revertir a pendiente"
+                                        style={{background:'#f1f5f9', border:'1px solid #cbd5e1', borderRadius:'4px', padding:'1px 6px', fontSize:'10px', cursor:'pointer', color:'#475569'}}
+                                      >↩</button>
+                                    ) : (
+                                      <>
+                                        <button
+                                          onClick={() => handleQuickReciboEstado(i, 'pagado')}
+                                          title="Marcar pagado"
+                                          style={{background:'#dcfce7', border:'1px solid #86efac', borderRadius:'4px', padding:'1px 6px', fontSize:'10px', cursor:'pointer', color:'#166534', fontWeight:'700'}}
+                                        >✓</button>
+                                        <button
+                                          onClick={() => handleQuickReciboEstado(i, 'cancelada')}
+                                          title="Cancelar recibo"
+                                          style={{background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:'4px', padding:'1px 6px', fontSize:'10px', cursor:'pointer', color:'#991b1b'}}
+                                        >✕</button>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )
+                    })()}
+                  </div>
                   
                   <div className={`financial-box ${isEditing ? 'editing' : ''}`}>
                       <div className="financial-row"><span style={{color:'#475569', fontSize:'13px'}}>Prima Neta:</span>{isEditing ? <input type="number" value={editFormData.prima_neta} onChange={e=>setEditFormData({...editFormData, prima_neta:e.target.value})} className="edit-input small-money-input" /> : <span style={{fontWeight:'500'}}>{money(selectedRecord.poliza.prima_neta)}</span>}</div>

@@ -94,7 +94,7 @@ export default function ProfileModal({ user, isOpen, onClose, onUpdate }) {
       }
       
       onUpdate({ nombre: name, avatar_url: avatarUrl })
-      alert('✅ Perfil actualizado correctamente')
+      alert('Perfil actualizado correctamente')
       onClose()
 
     } catch (error) {
@@ -112,59 +112,66 @@ export default function ProfileModal({ user, isOpen, onClose, onUpdate }) {
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} className="close-btn">✕</button>
 
-        <h2 className="modal-title">Edit Profile</h2>
+        <h2 className="modal-title">Editar Perfil</h2>
 
         <div className="form-group">
-            
+
             {/* AVATAR */}
             <div className="avatar-container">
-                <div 
-                    className="avatar-preview"
-                    style={{ backgroundImage: avatarUrl ? `url(${avatarUrl})` : 'none' }}
+              <label htmlFor="avatar-upload" className="avatar-wrapper" title="Cambiar foto">
+                <div
+                  className="avatar-preview"
+                  style={{ backgroundImage: avatarUrl ? `url(${avatarUrl})` : 'none' }}
                 >
-                    {!avatarUrl && '👤'}
+                  {!avatarUrl && (
+                    <span className="avatar-initials">{name ? name.charAt(0).toUpperCase() : 'U'}</span>
+                  )}
                 </div>
-                <label htmlFor="avatar-upload" className="avatar-upload-label">
-                    📷
-                </label>
-                <input 
-                    type="file" 
-                    id="avatar-upload" 
-                    accept="image/*" 
-                    onChange={uploadAvatar} 
-                    style={{display:'none'}} 
-                    disabled={uploading}
-                />
+                <div className="avatar-overlay">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                  </svg>
+                  <span style={{fontSize:'11px',marginTop:'2px'}}>{uploading ? 'Subiendo...' : 'Cambiar foto'}</span>
+                </div>
+              </label>
+              <input
+                type="file"
+                id="avatar-upload"
+                accept="image/*"
+                onChange={uploadAvatar}
+                style={{display:'none'}}
+                disabled={uploading}
+              />
             </div>
-            {uploading && <span className="uploading-text">Uploading photo...</span>}
 
             <div className="input-wrapper">
-                <label className="input-label">Full Name</label>
-                <input 
+                <label className="input-label">Nombre completo</label>
+                <input
                     className="modal-input"
-                    type="text" 
-                    value={name} 
+                    type="text"
+                    value={name}
                     onChange={(e) => setName(e.target.value)}
                 />
             </div>
 
             <div className="input-wrapper">
-                <label className="input-label">Email (Read-only)</label>
-                <input 
+                <label className="input-label">Correo (solo lectura)</label>
+                <input
                     className="modal-input"
-                    type="text" 
-                    value={email} 
+                    type="text"
+                    value={email}
                     disabled
                 />
             </div>
         </div>
 
-        <button 
-            onClick={handleSave} 
+        <button
+            onClick={handleSave}
             disabled={loading || uploading}
             className="save-btn"
         >
-            {loading ? 'Saving...' : 'Save Changes'}
+            {loading ? 'Guardando...' : 'Guardar cambios'}
         </button>
 
       </div>

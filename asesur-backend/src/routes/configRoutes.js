@@ -2,24 +2,34 @@ const express = require('express');
 const router = express.Router();
 const configController = require('../controllers/configController');
 
-// Middlewares
 const authMiddleware = require('../middlewares/authMiddleware');
+const adminOnly = require('../middlewares/adminOnly');
 const validateSchema = require('../middlewares/validateSchema');
 
-// Esquemas
 const { updateConfigSchema } = require('../schemas/configSchema');
 
+// --- RUTAS EXISTENTES ---
 
-// --- RUTAS ---
-
-// GET: Solo requiere estar logueado (authMiddleware)
+// GET: Solo requiere estar logueado
 router.get('/', authMiddleware, configController.getConfig);
 
-// PUT: Requiere estar logueado Y enviar datos válidos (auth + schema)
-router.put('/', 
-    authMiddleware, 
-    validateSchema(updateConfigSchema), 
-    configController.updateConfig
+// PUT: Requiere estar logueado y enviar datos validos
+router.put(
+  '/',
+  authMiddleware,
+  validateSchema(updateConfigSchema),
+  configController.updateConfig
 );
+
+// --- RUTAS ADMIN ---
+
+// Empleados
+router.get('/employees', authMiddleware, adminOnly, configController.getEmployees);
+router.put('/employees/:id', authMiddleware, adminOnly, configController.updateEmployee);
+router.delete('/employees/:id', authMiddleware, adminOnly, configController.deactivateEmployee);
+
+// Catalogos
+router.get('/catalogs', authMiddleware, adminOnly, configController.getCatalogs);
+router.put('/catalogs/:key', authMiddleware, adminOnly, configController.updateCatalog);
 
 module.exports = router;

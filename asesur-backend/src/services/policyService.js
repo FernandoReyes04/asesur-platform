@@ -3,30 +3,31 @@ const { supabase } = require('../config/supabase');
 class PolicyService {
 
   // --- LÓGICA PRIVADA: AUTOMATIZACIÓN DE ESTADOS ---
-  // Este método se llama internamente antes de leer datos
+  // Estados inmunes al auto-update (los gestiona el agente manualmente)
+  static IMMUNE_STATES = ['pagado', 'cancelada', 'activa', 'expediente'];
+
   async _enforcePolicyStatuses() {
     const today = new Date().toISOString().split('T')[0];
 
-    // 1. Marcar VENCIDO (Si pasó fecha fin y no está pagado/cancelado)
-    const { error: errorVencido } = await supabase
-      .from('polizas')
-      .update({ estado: 'vencido' })
-      .lt('recibo_fin', today) 
-      .neq('estado', 'pagado')
-      .neq('estado', 'cancelada'); // Importante no revivir canceladas
+    // Construimos la query excluyendo todos los estados inmunes
+    const buildImmune = (query) =>
+      PolicyService.IMMUNE_STATES.reduce((q, s) => q.neq('estado', s), query);
 
-    // 2. Marcar PENDIENTE (Si estamos en vigencia y no está pagado/cancelado/vencido)
-    // Esto corrige si alguien extendió la fecha de un vencido manualmente
-    const { error: errorPendiente } = await supabase
-      .from('polizas')
-      .update({ estado: 'pendiente' })
-      .gte('recibo_fin', today) 
-      .neq('estado', 'pagado')
-      .neq('estado', 'cancelada')
-      .neq('estado', 'vencido');
+    // 1. Marcar VENCIDO si pasó la fecha fin del último recibo
+    const { error: errorVencido } = await buildImmune(
+      supabase.from('polizas').update({ estado: 'vencido' }).lt('recibo_fin', today)
+    );
+
+    // 2. Marcar PENDIENTE si sigue en vigencia (corrige vencidos con fecha extendida)
+    const { error: errorPendiente } = await buildImmune(
+      supabase.from('polizas').update({ estado: 'pendiente' })
+        .gte('recibo_fin', today)
+        .neq('estado', 'vencido')
+    );
 
     if (errorVencido || errorPendiente) {
-        console.error("⚠️ Error actualizando estados automáticos:", errorVencido?.message || errorPendiente?.message);
+      console.error("⚠️ Error actualizando estados automáticos:",
+        errorVencido?.message || errorPendiente?.message);
     }
   }
 
@@ -59,19 +60,22 @@ class PolicyService {
   }
 
   async createPolicy(policyData) {
-    // Asignamos estado por defecto si no viene
+    const recibos = policyData.recibos_vigencias || []
     const newPolicy = {
-        ...policyData,
-        estado: policyData.estado || 'pendiente'
-    };
+      ...policyData,
+      estado: policyData.estado || 'pendiente',
+      // Derivar inicio/fin del primer y último recibo si el front los omitió
+      recibo_inicio: policyData.recibo_inicio || recibos[0]?.inicio || null,
+      recibo_fin: policyData.recibo_fin || recibos[recibos.length - 1]?.fin || null,
+    }
 
     const { data, error } = await supabase
       .from('polizas')
       .insert([newPolicy])
-      .select();
+      .select()
 
-    if (error) throw new Error(error.message);
-    return data[0]; // Retornamos el objeto creado
+    if (error) throw new Error(error.message)
+    return data[0]
   }
 
   async updatePolicy(id, updates) {

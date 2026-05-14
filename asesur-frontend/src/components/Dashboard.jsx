@@ -3,13 +3,13 @@ import { supabase } from '../supabaseClient'
 import ClientManagement from './ClientManagement'
 import PolicyForm from './PolicyForm'
 import PolicyList from './PolicyList'
-import RecordsView from './RecordsView' 
 import MetricsView from './MetricsView'
 import HistoryMetricsView from './HistoryMetricsView' 
 import NotificationsView from './NotificationsView'
 import DashboardHome from './DashboardHome'
 import ProfileModal from './ProfileModal'
 import RenewalsView from './RenewalsView'
+import ConfigView from './ConfigView'
 
 // --- ICONOS ---
 import panelIconPanel from '../icons/panel.png'
@@ -38,7 +38,6 @@ export default function Dashboard({ user, onLogout }) {
   
   // Estados de Menús Desplegables
   const [showAdminMenu, setShowAdminMenu] = useState(false)
-  const [showPoliciesMenu, setShowPoliciesMenu] = useState(false) 
 
   // Estado Perfil
   const [profileData, setProfileData] = useState({
@@ -125,58 +124,30 @@ export default function Dashboard({ user, onLogout }) {
                {isSidebarOpen && <span>Clientes</span>}
              </button>
 
-             {/* --- MENÚ PÓLIZAS --- */}
-             <button 
-                onClick={() => {
-                    if(!isSidebarOpen) setIsSidebarOpen(true);
-                    setShowPoliciesMenu(!showPoliciesMenu);
-                }} 
-                className={getParentNavClass(currentView === 'polizas-nueva' || currentView === 'polizas-cartera')}
-             >
-               <div className="nav-icon-container">
-                    <img src={panelIconPolicies} alt="Pólizas" className="nav-icon" />
-                   {isSidebarOpen && <span>Gestión de Pólizas</span>}
-               </div>
-               {isSidebarOpen && (
-  <span className={`arrow-icon ${showPoliciesMenu ? 'rotated' : ''}`}>
-    ▶
-  </span>
-)}
+             {/* --- NUEVA PÓLIZA (botón directo) --- */}
+             <button onClick={() => setCurrentView('polizas-nueva')} className={getNavClass('polizas-nueva')}>
+               <img src={panelIconMore} alt="Nueva Póliza" className="nav-icon" />
+               {isSidebarOpen && <span>Nueva Póliza</span>}
              </button>
-             {isSidebarOpen && showPoliciesMenu && (
-                 <div className="submenu-container">
-                     <button onClick={() => setCurrentView('polizas-nueva')} className={getSubNavClass('polizas-nueva')}>
-                        <img src={panelIconMore} alt="Nueva Póliza" className="nav-icon" /> Nueva Póliza
-                     </button>
-                     <button onClick={() => setCurrentView('polizas-cartera')} className={getSubNavClass('polizas-cartera')}>
-                        <img src={panelIconWallet} alt="Cartera Pólizas" className="nav-icon" /> Cartera de Pólizas
-                     </button>
-                 </div>
-             )}
 
+             {/* --- EXPEDIENTE --- */}
              <button onClick={() => setCurrentView('registros')} className={getNavClass('registros')}>
-                <img src={panelIconFolder} alt="Registros" className="nav-icon" />
-               {isSidebarOpen && <span>Registros</span>}
+               <img src={panelIconFolder} alt="Expediente" className="nav-icon" />
+               {isSidebarOpen && <span>Expediente</span>}
              </button>
              
-             <button onClick={() => setCurrentView('metricas')} className={`nav-btn ${currentView === 'metricas' || currentView === 'history-metrics' ? 'active' : ''}`}>
-                <img src={panelIconStadistics} alt="Reportes" className="nav-icon" />
-               {isSidebarOpen && <span>Reportes</span>}
-             </button>
-
              {/* --- MENÚ ADMINISTRACIÓN --- */}
-             <button 
+             <button
                 onClick={() => {
-                    if(!isSidebarOpen) setIsSidebarOpen(true); 
+                    if(!isSidebarOpen) setIsSidebarOpen(true);
                     setShowAdminMenu(!showAdminMenu);
-                }} 
+                }}
                 className={getParentNavClass(currentView === 'recibos' || currentView === 'renovaciones')}
              >
                <div className="nav-icon-container">
                     <img src={panelIconConfig} alt="Administración" className="nav-icon" />
                    {isSidebarOpen && <span>Cobranza</span>}
                </div>
-               {/* Mantén siempre el mismo icono, pero agrega la clase 'rotated' si está abierto */}
 {isSidebarOpen && (
   <span className={`arrow-icon ${showAdminMenu ? 'rotated' : ''}`}>
     ▶
@@ -195,6 +166,16 @@ export default function Dashboard({ user, onLogout }) {
                  </div>
              )}
 
+             <button onClick={() => setCurrentView('metricas')} className={`nav-btn ${currentView === 'metricas' || currentView === 'history-metrics' ? 'active' : ''}`}>
+                <img src={panelIconStadistics} alt="Reportes" className="nav-icon" />
+               {isSidebarOpen && <span>Reportes</span>}
+             </button>
+
+             <button onClick={() => setCurrentView('config')} className={getNavClass('config')}>
+               <img src={panelIconConfig} alt="Configuracion" className="nav-icon" />
+               {isSidebarOpen && <span>Configuracion</span>}
+             </button>
+
            </nav>
         </div>
         
@@ -210,15 +191,15 @@ export default function Dashboard({ user, onLogout }) {
           <div>
             <h1 className="page-title">
               {/* TÍTULOS DINÁMICOS */}
-              {currentView === 'home' ? 'Tablero de Control' : 
-               currentView === 'register' ? 'Gestión de Clientes' : 
-               currentView === 'polizas-nueva' ? 'Registro de Pólizas' : 
-               currentView === 'polizas-cartera' ? 'Cartera de Pólizas' :
-               currentView === 'registros' ? 'Consulta de Registros' :
-               currentView === 'metricas' ? 'Reportes Financieros' : 
-               currentView === 'history-metrics' ? 'Análisis Histórico' :
-               currentView === 'recibos' ? 'Gestión de Recibos y Cobranza' :
-               currentView === 'renovaciones' ? 'Gestión de Renovaciones' : 'Panel'}
+              {currentView === 'home'           ? 'Tablero de Control' :
+               currentView === 'register'       ? 'Gestión de Clientes' :
+               currentView === 'polizas-nueva'  ? 'Nueva Póliza' :
+               currentView === 'registros'      ? 'Expediente de Pólizas' :
+               currentView === 'metricas'       ? 'Reportes Financieros' :
+               currentView === 'history-metrics'? 'Análisis Histórico' :
+               currentView === 'recibos'        ? 'Gestión de Recibos y Cobranza' :
+               currentView === 'renovaciones'   ? 'Gestión de Renovaciones' :
+               currentView === 'config'          ? 'Configuracion' : 'Panel'}
             </h1>
             <p className="page-subtitle">Sistema Integral de Gestión Asesur</p>
           </div>
@@ -231,7 +212,7 @@ export default function Dashboard({ user, onLogout }) {
                     backgroundImage: profileData.avatar_url ? `url(${profileData.avatar_url})` : 'none',
                 }}
               >
-                  {!profileData.avatar_url && '👤'}
+                  {!profileData.avatar_url && ''}
               </div>
               <span className="profile-name">
                 {profileData.nombre}
@@ -245,10 +226,8 @@ export default function Dashboard({ user, onLogout }) {
             <ClientManagement user={user} onSuccess={() => setCurrentView('home')} />
         ) : currentView === 'polizas-nueva' ? (
             <PolicyForm />
-        ) : currentView === 'polizas-cartera' ? (
-            <PolicyList />
         ) : currentView === 'registros' ? (
-            <RecordsView />
+            <PolicyList />
         ) : currentView === 'metricas' ? (
             <MetricsView onViewHistory={() => setCurrentView('history-metrics')} />
         ) : currentView === 'history-metrics' ? (
@@ -257,6 +236,8 @@ export default function Dashboard({ user, onLogout }) {
             <NotificationsView user={user} />
         ) : currentView === 'renovaciones' ? (
             <RenewalsView />
+        ) : currentView === 'config' ? (
+            <ConfigView user={user} />
         ) : (
             <DashboardHome userName={profileData.nombre} />
         )}

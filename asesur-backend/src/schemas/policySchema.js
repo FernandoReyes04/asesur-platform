@@ -10,34 +10,46 @@ const createPolicySchema = Joi.object({
   numero_poliza: Joi.string().required(),
   aseguradora: Joi.string().required(),
   tipo_poliza: Joi.string().optional().allow(''),
-  forma_pago: Joi.string().valid('Anual', 'Semestral', 'Trimestral', 'Mensual', 'Contado').optional(),
+  forma_pago: Joi.string()
+    .valid('Anual', 'Semestral', 'Trimestral', 'Bimestral', 'Cuatrimestral', 'Mensual', 'Contado')
+    .optional(),
   vendedor: Joi.string().optional().allow(''),
-  
-  // Fechas (Deben ser fechas válidas ISO)
+
+  // Vigencia general de póliza
   poliza_inicio: Joi.date().iso().required(),
   poliza_fin: Joi.date().iso().required().greater(Joi.ref('poliza_inicio')).messages({
     'date.greater': 'La fecha fin de póliza debe ser posterior al inicio'
   }),
-  
-  recibo_inicio: Joi.date().iso().required(),
-  recibo_fin: Joi.date().iso().required().greater(Joi.ref('recibo_inicio')).messages({
-    'date.greater': 'La fecha fin de recibo debe ser posterior al inicio'
-  }),
 
-  // Dineros (Números positivos)
+  // Recibos subsecuentes: array de {inicio, fin, estado}
+  recibos_vigencias: Joi.array()
+    .items(
+      Joi.object({
+        inicio: Joi.date().iso().required(),
+        fin:    Joi.date().iso().required(),
+        estado: Joi.string()
+          .valid('pendiente', 'pagado', 'cancelada', 'vencido')
+          .optional(),
+      })
+    )
+    .optional(),
+
+  // Atajos del primer/último recibo (derivados del array, para compatibilidad y búsquedas)
+  recibo_inicio: Joi.date().iso().optional().allow('', null),
+  recibo_fin: Joi.date().iso().optional().allow('', null),
+
+  // Dineros
   prima_neta: Joi.number().min(0).optional(),
   prima_total: Joi.number().min(0).required(),
-  numero_recibo: Joi.string().optional().allow(''), // "1/12", "1/1", etc.
+  numero_recibo: Joi.string().optional().allow(''),
 
-  // Estado opcional (el servicio lo asigna si falta)
-  estado: Joi.string().valid('pendiente', 'pagado', 'cancelada', 'vencido').optional()
+  // Estado
+  estado: Joi.string().valid('pendiente', 'activa', 'pagado', 'expediente', 'cancelada', 'vencido', 'renovada').optional()
 });
 
-// Para actualizaciones (PUT), permitimos que los campos sean opcionales
-// (Por si solo quieres corregir la prima total sin mandar todo lo demás)
 const updatePolicySchema = createPolicySchema.fork(
-    Object.keys(createPolicySchema.describe().keys), 
-    (schema) => schema.optional()
+  Object.keys(createPolicySchema.describe().keys),
+  (schema) => schema.optional()
 );
 
 module.exports = { createPolicySchema, updatePolicySchema };

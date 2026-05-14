@@ -152,7 +152,7 @@
   opacity: 1; /* Al pasar el mouse se pone totalmente blanco brillante */
 }
 
-/* 👇 ESTO ES IMPORTANTE: Fuerza al dibujo del ojo a usar el color blanco */
+/* ESTO ES IMPORTANTE: Fuerza al dibujo del ojo a usar el color blanco */
 .toggle-password-icon svg {
   stroke: currentColor !important; /* Ignora el color gris que tenía el código React */
   width: 20px;

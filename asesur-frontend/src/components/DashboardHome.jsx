@@ -12,15 +12,7 @@ export default function DashboardHome({ userName }) {
   const [pieData, setPieData] = useState([])
   const [team, setTeam] = useState([])
   
-  // --- ESTADOS PARA EL WIDGET DE CONFIGURACIÓN ---
-  const [configEmail, setConfigEmail] = useState('') 
-  const [isEditingEmail, setIsEditingEmail] = useState(false) 
-  const [authInput, setAuthInput] = useState('') 
-  const [showAuth, setShowAuth] = useState(false) 
-  const [tempEmail, setTempEmail] = useState('') 
-  const MASTER_KEY = 'Asesur2026' 
-
-  const [exchangeRates, setExchangeRates] = useState({ 
+  const [exchangeRates, setExchangeRates] = useState({
       usd: { today: 0, yesterday: 0 }, 
       udi: { today: 0, yesterday: 0 } 
   })
@@ -43,12 +35,6 @@ export default function DashboardHome({ userName }) {
         const currentMonthStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}`
         const todayStr = today.toISOString().split('T')[0]
         
-        // ✅ USAMOS API_URL
-        authFetch(`${API_URL}/config`)
-            .then(res => res.json())
-            .then(data => setConfigEmail(data.notification_email || 'No configurado'))
-            .catch(err => console.error("Error cargando config:", err))
-
         // 1. FINANZAS — proxy backend → Banxico SIE (oficial)
         const fetchFinancials = async () => {
             try {
@@ -76,7 +62,7 @@ export default function DashboardHome({ userName }) {
           .order('recibo_inicio', { ascending: true })
           .limit(5)
 
-        // 3. VENTAS (✅ USAMOS API_URL CON RUTA CORRECTA)
+        // 3. VENTAS (USAMOS API_URL CON RUTA CORRECTA)
         const resMetrics = await authFetch(`${API_URL}/metrics`) 
         
         let chartData = []
@@ -122,34 +108,6 @@ export default function DashboardHome({ userName }) {
   }, [API_URL])
 
   const getInitials = (name) => name ? name.charAt(0).toUpperCase() : 'U'
-
-  const handleUnlock = () => {
-      if(authInput === MASTER_KEY) {
-          setIsEditingEmail(true)
-          setTempEmail(configEmail)
-          setShowAuth(false)
-          setAuthInput('')
-      } else {
-          alert("⛔ Clave incorrecta")
-      }
-  }
-
-  const handleSaveEmail = async () => {
-      try {
-          // ✅ USAMOS API_URL
-          const res = await authFetch(`${API_URL}/config`, {
-              method: 'PUT',
-              body: JSON.stringify({ notification_email: tempEmail })
-          })
-          if(res.ok) {
-              setConfigEmail(tempEmail)
-              setIsEditingEmail(false)
-              alert("✅ Correo de notificaciones actualizado")
-          } else {
-              alert("Error al guardar")
-          }
-      } catch(e) { console.error(e) }
-  }
 
   if (loading) {
     return (
@@ -274,7 +232,7 @@ export default function DashboardHome({ userName }) {
                 <ul className="list-container">
                     {birthdays.map((c, i) => {
                         const dob = new Date(c.fecha_nacimiento)
-                        const day = dob.getDate() + 1 
+                        const day = dob.getDate()
                         const ageTurning = new Date().getFullYear() - dob.getFullYear()
                         return (
                             <li key={i} className="list-item">
@@ -287,60 +245,6 @@ export default function DashboardHome({ userName }) {
                         )
                     })}
                 </ul>
-            )}
-        </div>
-
-        {/* 6. CONFIG */}
-        <div className="dashboard-card" style={{borderLeft: '4px solid #F37021'}}>
-            <h3 className="card-title">Notificaciones Automáticas</h3>
-            <p style={{fontSize:'12px', color:'#64748b', marginBottom:'10px'}}>
-               Reporte diario de renovaciones (09:00 AM).
-            </p>
-
-            {!isEditingEmail && !showAuth && (
-                <div style={{display:'flex', flexDirection:'column', gap:'10px'}}>
-                    <div style={{background:'#f1f5f9', padding:'10px', borderRadius:'6px', color:'#334155', fontWeight:'500', fontSize:'13px', wordBreak:'break-all'}}>
-                       📩 Enviar a: <br/> <span style={{color:'#0f172a', fontWeight:'bold'}}>{configEmail}</span>
-                    </div>
-                    <button 
-                        onClick={() => setShowAuth(true)}
-                        style={{background:'#0f172a', color:'white', border:'none', padding:'8px', borderRadius:'4px', cursor:'pointer', fontSize:'12px'}}
-                    >
-                        Cambiar Correo
-                    </button>
-                </div>
-            )}
-
-            {showAuth && !isEditingEmail && (
-                <div style={{display:'flex', flexDirection:'column', gap:'10px'}}>
-                    <input 
-                        type="password" 
-                        placeholder="Clave Maestra" 
-                        value={authInput} 
-                        onChange={e => setAuthInput(e.target.value)}
-                        style={{padding:'8px', borderRadius:'4px', border:'1px solid #ccc', width:'100%', boxSizing:'border-box'}}
-                    />
-                    <div style={{display:'flex', gap:'5px'}}>
-                        <button onClick={handleUnlock} style={{flex:1, background:'#F37021', color:'white', border:'none', padding:'8px', borderRadius:'4px', cursor:'pointer'}}>Desbloquear</button>
-                        <button onClick={() => setShowAuth(false)} style={{background:'#ccc', border:'none', padding:'8px', borderRadius:'4px', cursor:'pointer'}}>✕</button>
-                    </div>
-                </div>
-            )}
-
-            {isEditingEmail && (
-                 <div style={{display:'flex', flexDirection:'column', gap:'10px'}}>
-                    <input 
-                        type="email" 
-                        value={tempEmail} 
-                        onChange={e => setTempEmail(e.target.value)}
-                        placeholder="Nuevo correo..."
-                        style={{padding:'8px', borderRadius:'4px', border:'1px solid #ccc', width:'100%', boxSizing:'border-box'}}
-                    />
-                    <div style={{display:'flex', gap:'5px'}}>
-                        <button onClick={handleSaveEmail} style={{flex:1, background:'#166534', color:'white', border:'none', padding:'8px', borderRadius:'4px', cursor:'pointer'}}>Guardar</button>
-                        <button onClick={() => setIsEditingEmail(false)} style={{background:'#ccc', border:'none', padding:'8px', borderRadius:'4px', cursor:'pointer'}}>Cancelar</button>
-                    </div>
-                </div>
             )}
         </div>
 
