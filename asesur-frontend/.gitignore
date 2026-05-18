@@ -32,3 +32,4 @@ desktop.ini
 
 # Scripts de desarrollo
 *.sh
+.vercel

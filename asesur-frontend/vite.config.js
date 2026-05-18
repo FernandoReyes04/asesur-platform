@@ -2,17 +2,15 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
+// Vercel sirve desde la raíz del dominio, por eso no se define `base`.
+// Si en algún momento se vuelve a publicar en GitHub Pages, exportar
+// VITE_BASE=/asesur-platform/ antes del build.
 export default defineConfig({
   plugins: [react()],
-  // 👇 ESTA LÍNEA ES OBLIGATORIA PARA GITHUB PAGES
-  // Debe coincidir con el nombre de tu repositorio
-  base: '/asesur-platform/', 
+  base: process.env.VITE_BASE || '/',
   server: {
-    host: true, 
-    allowedHosts: true, 
-    // 👇 OJO: El proxy solo funciona en tu computadora (Localhost).
-    // En GitHub Pages este proxy NO funciona, por eso cambiamos los fetch
-    // a la URL completa de Render.
+    host: true,
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: 'http://localhost:4000',

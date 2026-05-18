@@ -62,12 +62,15 @@ if (isProduction && cluster.isPrimary) {
   if (isProduction) {
     const allowedOrigins = [
       'https://asesur-platform.onrender.com',
-      'https://fernandoreyes04.github.io'
+      'https://fernandoreyes04.github.io',
+      'https://asesur-platform.vercel.app'
     ];
-    
+    // Patrón para permitir previews y deploys con hash de Vercel del mismo proyecto
+    const vercelPreviewPattern = /^https:\/\/asesur-platform[a-z0-9-]*\.vercel\.app$/;
+
     app.use(cors({
       origin: function (origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.includes(origin) || vercelPreviewPattern.test(origin)) {
           callback(null, true);
         } else {
           console.warn(`⚠️ CORS bloqueado: ${origin}`);
